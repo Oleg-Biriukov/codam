@@ -15,13 +15,12 @@ class MinimalSource(BaseModel):
     @model_validator(mode="after")
     def filling_last_character_index(self) -> "MinimalSource":
         self.id = MinimalSource.counter
-        self.last_character_index = self.first_character_index + len(self.text)
         MinimalSource.counter += 1
-        if self.text != "":
-            return self
-        with open(self.file_path, "r") as f:
-            self.text = f.read()[self.first_character_index:
-                                 self.last_character_index]
+        if self.text == "":
+            with open(self.file_path, "r") as f:
+                self.text = f.read()[self.first_character_index:
+                                     self.last_character_index]
+        self.last_character_index = self.first_character_index + len(self.text)
         return self
 
     @model_serializer(mode="plain")
@@ -37,14 +36,25 @@ class UnansweredQuestion(BaseModel):
     question_id: str = Field(default_factory=lambda: str(uuid.uuid4()))
     question: str
 
+    def get_question(self, id: str) -> MinimalAnswer | None:
+        for question in self.search_results:
+            if id == question.question_id:
+                return question
+
 
 class AnsweredQuestion(UnansweredQuestion):
     sources: list[MinimalSource]
     answer: str
 
 
+class TrueAnsweredQuestion(AnsweredQuestion):
+    difficulty: str
+    is_valid: bool
+
+
 class RagDataset(BaseModel):
-    rag_questions: list[AnsweredQuestion | UnansweredQuestion]
+    rag_questions: list[AnsweredQuestion | UnansweredQuestion |
+                        TrueAnsweredQuestion]
 
 
 class MinimalSearchResults(BaseModel):

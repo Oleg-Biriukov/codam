@@ -1,8 +1,9 @@
 from src.chunker import Indexer, CHUNK_INDEX_FD
 from src.datasets import (MinimalSource, RagDataset, StudentSearchResults,
-                          StudentSearchResultsAndAnswer)
+                          StudentSearchResultsAndAnswer, MinimalAnswer)
 from src.retriever import Retriever
 from src.generator import Generator
+from src.evaluate import Recall
 from pydantic import BaseModel
 from src.dataset_maintainer import Database as Dt
 
@@ -76,4 +77,22 @@ class CLI(BaseModel):
 
     def evaluate(self, student_search_results_path: str,
                  dataset_path: str) -> None:
-        pass
+        true_source: StudentSearchResultsAndAnswer
+        student_source: StudentSearchResults
+        correct_sources: list = []
+        true_question: MinimalAnswer
+
+        true_source = Dt.load_dataset(dataset_path, RagDataset)
+        student_source = Dt.load_dataset(student_search_results_path,
+                                         StudentSearchResults)
+        for i, question in enumerate(student_source.search_results):
+            true_question = true_source.get_question(question.question_id)
+            if not true_source:
+                raise ValueError("Mismatch with questions.")
+            correct_sources.append(0)
+            for source in question.retrieved_sources:
+                if Recall.is_matches(source, true_question):
+                    correct_sources[i] += 1
+
+            correct_sources[i] /= len(true_question.retrieved_sources)
+        print("recall@5:", sum(correct_sources) / len(correct_sources))
