@@ -43,7 +43,6 @@ class Chunker(BaseModel):
                       unit="file"):
             if '.md' in f:
                 Chunker.md_chunker(md_splitter, f)
-                print(1)
             else:
                 Chunker.py_chunker(py_splitter, f)
 
@@ -58,7 +57,8 @@ class Chunker(BaseModel):
         for c in splitter.create_documents([content]):
             chunk = MinimalSource(file_path=py_file,
                                   first_character_index=c.metadata
-                                  ["start_index"])
+                                  ["start_index"],
+                                  text=c.page_content)
             Chunker.chunks.append(chunk)
             with open(PICKLE_FD + f'/chunk{chunk.id}.pkl', "wb") as file:
                 pickle.dump(chunk, file)
@@ -74,7 +74,8 @@ class Chunker(BaseModel):
         for c in splitter.create_documents([content]):
             chunk = MinimalSource(file_path=md_file,
                                   first_character_index=c.metadata
-                                  ["start_index"])
+                                  ["start_index"],
+                                  text=c.page_content)
             Chunker.chunks.append(chunk)
             with open(PICKLE_FD + f'/chunk{chunk.id}.pkl', "wb") as file:
                 pickle.dump(chunk, file)
