@@ -38,11 +38,12 @@ class Chunker(BaseModel):
                     add_start_index=True,
                 )
 
-        for f in tqdm(self.py_files + self.md_files,
+        for f in tqdm(self.md_files + self.py_files,
                       desc="cutting and saving chunk",
                       unit="file"):
             if '.md' in f:
                 Chunker.md_chunker(md_splitter, f)
+                print(1)
             else:
                 Chunker.py_chunker(py_splitter, f)
 
@@ -57,8 +58,7 @@ class Chunker(BaseModel):
         for c in splitter.create_documents([content]):
             chunk = MinimalSource(file_path=py_file,
                                   first_character_index=c.metadata
-                                  ["start_index"],
-                                  text=c.page_content)
+                                  ["start_index"])
             Chunker.chunks.append(chunk)
             with open(PICKLE_FD + f'/chunk{chunk.id}.pkl', "wb") as file:
                 pickle.dump(chunk, file)
@@ -85,7 +85,7 @@ class Indexer(Chunker):
     def build(cls, input_file: str, max_size_chunk: int) -> "Indexer":
         abs_path: str = os.path.abspath(input_file)
 
-        if not os.path.exists(abs_path) or not os.path.exists(input_file):
+        if not os.path.exists(abs_path):
             raise FileNotFoundError("Doesnt exist.")
 
         if max_size_chunk > 2000:
@@ -97,7 +97,7 @@ class Indexer(Chunker):
         md_files = sorted(glob(os.path.join(abs_path, "**", "*.md"),
                                recursive=True),
                           key=lambda f: f)
-        if md_files == [] and py_files == []:
+        if md_files + py_files == []:
             print("Nothing was given for processing.")
             exit()
         return cls(py_files=py_files,

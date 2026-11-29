@@ -25,10 +25,6 @@ class HybrydSearch(BaseModel):
 
 
 class Retriever(HybrydSearch):
-    @staticmethod
-    def compute_recall5():
-        pass
-
     @classmethod
     def create(cls, bm25_save_fld: str) -> "Retriever":
         bm25: Any
