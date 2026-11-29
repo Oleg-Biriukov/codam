@@ -2,13 +2,13 @@ NAME = src
 PATH_ENV = /sgoinfre/obirukov/uv_env/.venv
 UV_R = uv run python3
 UV_S = uv sync
-QUERY = "What determines whether vLLM's sampler returns Pythonized results or deferred Pythonization arguments?"
+QUERY = "What HTTP endpoint is used to dynamically load a LoRA adapter in vLLM?"
 # ARG := index --max_chunk_size 2000
-# ARG := search --query $(QUERY) --k 10
-# ARG := search_dataset --dataset_path "data/datasets/UnansweredQuestions/dataset_code_public.json" --k 10 --save_directory "./"
+ARG := search --query $(QUERY) --k 10
+# ARG := search_dataset --dataset_path "data/datasets/UnansweredQuestions/dataset_docs_public.json" --k 10 --save_directory "data/output/search_results/UnansweredQuestion"
 # ARG := answer --query $(QUERY) --k 10
 # ARG := answer_dataset --student_search_results_path "./dataset_docs_public.json" --save_directory "./data/output/search_results_and_answer/UnansweredQuestion"
-ARG := evaluate --dataset_path "data/datasets/AnsweredQuestions/dataset_docs_public.json" --student_search_results_path "data/output/search_results/UnansweredQuestion/dataset_docs_public.json"
+# ARG := evaluate --dataset_path "data/datasets/AnsweredQuestions/dataset_docs_public.json" --student_search_results_path "data/output/search_results/UnansweredQuestion/dataset_docs_public.json"
 
 
 

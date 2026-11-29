@@ -36,11 +36,6 @@ class UnansweredQuestion(BaseModel):
     question_id: str = Field(default_factory=lambda: str(uuid.uuid4()))
     question: str
 
-    def get_question(self, id: str) -> MinimalAnswer | None:
-        for question in self.search_results:
-            if id == question.question_id:
-                return question
-
 
 class AnsweredQuestion(UnansweredQuestion):
     sources: list[MinimalSource]
@@ -55,6 +50,11 @@ class TrueAnsweredQuestion(AnsweredQuestion):
 class RagDataset(BaseModel):
     rag_questions: list[AnsweredQuestion | UnansweredQuestion |
                         TrueAnsweredQuestion]
+
+    def get_question(self, id: str) -> AnsweredQuestion | None:
+        for question in self.rag_questions:
+            if id == question.question_id:
+                return question
 
 
 class MinimalSearchResults(BaseModel):

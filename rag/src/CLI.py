@@ -1,6 +1,6 @@
 from src.chunker import Indexer, CHUNK_INDEX_FD
 from src.datasets import (MinimalSource, RagDataset, StudentSearchResults,
-                          StudentSearchResultsAndAnswer, MinimalAnswer)
+                          StudentSearchResultsAndAnswer)
 from src.retriever import Retriever
 from src.generator import Generator
 from src.evaluate import Recall
@@ -27,7 +27,7 @@ class CLI(BaseModel):
         sources: list[MinimalSource]
 
         retriever = Retriever.create(bm25_save_fld=CHUNK_INDEX_FD)
-        sources = retriever.score_question(query, k)
+        sources = retriever.score_question(query, max(1, k))
         for s in sources:
             print(f"{s.file_path} [{s.first_character_index}:"
                   f"{s.last_character_index}]")
@@ -45,7 +45,7 @@ class CLI(BaseModel):
                                           "search_result",
                                           type(rag_dataset.rag_questions
                                                ).__name__)
-        sources = retriever.score_datasets(rag_dataset, k)
+        sources = retriever.score_datasets(rag_dataset, max(1, k))
         Dt.save_datasets(dataset_path, save_directory, sources)
 
     def answer(self, query: str, k: int) -> None:
@@ -56,7 +56,7 @@ class CLI(BaseModel):
 
         gen = Generator.create()
         retriever = Retriever.create(bm25_save_fld=CHUNK_INDEX_FD)
-        sources = retriever.score_question(query, k)
+        sources = retriever.score_question(query, max(1, k))
         prompt = gen.format_prompt(query, sources)
         print(gen.answer(prompt))
 
@@ -77,22 +77,25 @@ class CLI(BaseModel):
 
     def evaluate(self, student_search_results_path: str,
                  dataset_path: str) -> None:
-        true_source: StudentSearchResultsAndAnswer
+        true_source: RagDataset
         student_source: StudentSearchResults
-        correct_sources: list = []
-        true_question: MinimalAnswer
+        rc: dict[str, Recall]
 
         true_source = Dt.load_dataset(dataset_path, RagDataset)
         student_source = Dt.load_dataset(student_search_results_path,
                                          StudentSearchResults)
-        for i, question in enumerate(student_source.search_results):
-            true_question = true_source.get_question(question.question_id)
-            if not true_source:
-                raise ValueError("Mismatch with questions.")
-            correct_sources.append(0)
-            for source in question.retrieved_sources:
-                if Recall.is_matches(source, true_question):
-                    correct_sources[i] += 1
 
-            correct_sources[i] /= len(true_question.retrieved_sources)
-        print("recall@5:", sum(correct_sources) / len(correct_sources))
+        rc = {'recall@1': Recall(n=1).evaluate(student_source, true_source),
+              'recall@3': Recall(n=3).evaluate(student_source, true_source),
+              'recall@5': Recall(n=5).evaluate(student_source, true_source),
+              'recall@10': Recall(n=10).evaluate(student_source, true_source)}
+        print(
+            f"Total number of questions: {len(student_source.search_results)}"
+            "\n\nEvaluation result:\n"
+            "===========================\n"
+            f"Recall@1: {rc['recall@1']} ({rc['recall@1'] * 100}%)\n"
+            f"Recall@3: {rc['recall@3']} ({rc['recall@3'] * 100}%)\n"
+            f"Recall@5: {rc['recall@5']} ({rc['recall@5'] * 100}%)\n"
+            f"Recall@10: {rc['recall@10']} ({rc['recall@10'] * 100}%)\n"
+            f"{rc}\n"
+            )

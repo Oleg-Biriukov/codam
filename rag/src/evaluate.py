@@ -1,9 +1,13 @@
 from pydantic import BaseModel
 
-from src.datasets import MinimalAnswer, MinimalSource
+from src.datasets import (AnsweredQuestion, MinimalSource,
+                          StudentSearchResults,
+                          RagDataset)
 
 
 class Recall(BaseModel):
+    n: int
+
     @staticmethod
     def IoU_of_sources(src1: MinimalSource, src2: MinimalSource) -> float:
         intersection: float
@@ -21,9 +25,27 @@ class Recall(BaseModel):
 
     @staticmethod
     def is_matches(source: MinimalSource,
-                   true_source: MinimalAnswer) -> bool:
-        for t_src in true_source.retrieved_sources:
+                   true_source: AnsweredQuestion) -> bool:
+        for t_src in true_source.sources:
             if source.file_path == t_src.file_path:
-                if Recall.IoU_of_sources(source, t_src) >= 0.05:
+                if Recall.IoU_of_sources(source, t_src) > 0.05:
                     return True
         return False
+
+    def evaluate(self, student_source: StudentSearchResults,
+                 true_source: RagDataset) -> float:
+        correct_sources: list = []
+        true_question: AnsweredQuestion
+
+        for i, question in enumerate(student_source.search_results):
+            true_question = true_source.get_question(question.question_id)
+            if not true_source:
+                raise ValueError("Mismatch with questions.")
+            correct_sources.append(set())
+            for source in question.retrieved_sources[:self.n]:
+                if Recall.is_matches(source, true_question):
+                    correct_sources[i].add(source.file_path)
+
+            correct_sources[i] = (len(correct_sources[i]) /
+                                  len(true_question.sources))
+        return sum(correct_sources) / len(correct_sources)

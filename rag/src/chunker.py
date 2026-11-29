@@ -38,7 +38,9 @@ class Chunker(BaseModel):
                     add_start_index=True,
                 )
 
-        for f in tqdm(self.py_files + self.md_files):
+        for f in tqdm(self.py_files + self.md_files,
+                      desc="cutting and saving chunk",
+                      unit="file"):
             if '.md' in f:
                 Chunker.md_chunker(md_splitter, f)
             else:
@@ -83,11 +85,11 @@ class Indexer(Chunker):
     def build(cls, input_file: str, max_size_chunk: int) -> "Indexer":
         abs_path: str = os.path.abspath(input_file)
 
-        if not os.path.exists(abs_path):
+        if not os.path.exists(abs_path) or not os.path.exists(input_file):
             raise FileNotFoundError("Doesnt exist.")
 
         if max_size_chunk > 2000:
-            raise ValueError("size out of limit")
+            raise ValueError("size exceed the limit")
 
         py_files = sorted(glob(os.path.join(abs_path, "**", "*.py"),
                                recursive=True),
@@ -95,7 +97,9 @@ class Indexer(Chunker):
         md_files = sorted(glob(os.path.join(abs_path, "**", "*.md"),
                                recursive=True),
                           key=lambda f: f)
-
+        if md_files == [] and py_files == []:
+            print("Nothing was given for processing.")
+            exit()
         return cls(py_files=py_files,
                    md_files=md_files,
                    max_size_chunk=max_size_chunk)
@@ -114,6 +118,7 @@ class Indexer(Chunker):
 
             retriever.index(tokens)
             retriever.save(CHUNK_INDEX_FD)
+            print("Indexing completed and saved into", CHUNK_INDEX_FD)
 
         print("bm25 indexing ...")
         build_bm25_indexes()

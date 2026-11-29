@@ -18,3 +18,4 @@ class Database(BaseModel):
 
         with open(os.path.join(save_dir, filename), "w+") as f:
             json.dump(dataset.model_dump(), f, indent=4)
+        print("Data was saved into", os.path.join(save_dir, filename))
