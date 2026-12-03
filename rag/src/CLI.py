@@ -4,7 +4,7 @@ from src.datasets import (MinimalSource, RagDataset, StudentSearchResults,
 from src.retriever import Retriever
 from src.generator import Generator
 from src.evaluate import Recall
-from pydantic import BaseModel
+from pydantic import BaseModel, model_validator
 from src.dataset_maintainer import Database as Dt
 
 import os
@@ -14,6 +14,14 @@ DEFAULT_SAVE_DIRECTORY = "data/output/"
 
 class CLI(BaseModel):
     input_file: str
+
+
+    @model_validator(mode="before")
+    def validation(self):
+        if not os.path.exist(self.input_file):
+            raise ValueError("Input path doesnt exist.")
+        return self
+
 
     def index(self, max_chunk_size: int) -> None:
         chunker: Indexer

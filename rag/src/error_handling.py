@@ -27,6 +27,15 @@ ERROR_DESCRIPTIONS: dict[str, str] = {
     "HfHubHTTPError": "Hugging Face Hub request failed.",
     "ConnectionError": "Network connection failed.",
     "TimeoutError": "Operation timed out.",
+    # pydantic
+    "ValidationError": "Data does not match the model (missing field, wrong type, bad value, or invalid JSON).",
+    "PydanticUserError": "Wrong use of pydantic in the code (model definition or usage bug).",
+    "PydanticUndefinedAnnotation": "A type in a model could not be resolved (forward reference or missing import).",
+    "PydanticSchemaGenerationError": "Pydantic cannot build a schema for a field type.",
+    "PydanticImportError": "A removed or moved pydantic feature was imported.",
+    "PydanticInvalidForJsonSchema": "A model cannot be converted to a JSON schema.",
+    "PydanticSerializationError": "Model could not be serialized to JSON.",
+    "PydanticSerializationUnexpectedValue": "A field value does not match its declared type during serialization."
 }
 
 

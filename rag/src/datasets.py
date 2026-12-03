@@ -8,12 +8,14 @@ class MinimalSource(BaseModel):
     counter: ClassVar[int] = 0
     id: int = Field(default=0)
     file_path: str
-    first_character_index: int
+    first_character_index: int = Field(min_length=0)
     last_character_index: int = Field(default=0)
     text: str = Field(default="")
 
     @model_validator(mode="after")
-    def filling_last_character_index(self) -> "MinimalSource":
+    def validation_and_filling(self) -> "MinimalSource":
+        if not os.path.exists(self.file_path):
+            raise ValueError('File path of source doesnt exist.')
         self.id = MinimalSource.counter
         MinimalSource.counter += 1
         if self.text == "":

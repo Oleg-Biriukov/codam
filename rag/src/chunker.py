@@ -100,7 +100,7 @@ class Indexer(Chunker):
                           key=lambda f: f)
         if md_files + py_files == []:
             print("Nothing was given for processing.")
-            exit()
+            exit(0)
         return cls(py_files=py_files,
                    md_files=md_files,
                    max_size_chunk=max_size_chunk)
