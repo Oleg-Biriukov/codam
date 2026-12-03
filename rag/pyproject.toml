@@ -5,12 +5,10 @@ description = "Add your description here"
 readme = "README.md"
 requires-python = ">=3.11, <3.14"
 dependencies = [
-    "accelerate>=1.15.0",
     "bm25s>=0.3.10",
     "fire>=0.7.1",
     "huggingface-hub>=1.26.0",
     "langchain-text-splitters>=1.1.2",
-    "faiss-cpu>=1.16.0",
     "sentence-transformers>=6.3.0",
     "pydantic>=2.13.4",
     "torch==2.7.1+cpu",
