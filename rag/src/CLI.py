@@ -4,7 +4,7 @@ from src.datasets import (MinimalSource, RagDataset, StudentSearchResults,
 from src.retriever import Retriever
 from src.generator import Generator
 from src.evaluate import Recall
-from pydantic import BaseModel, model_validator
+from pydantic import BaseModel
 from src.dataset_maintainer import Database as Dt
 
 import os
@@ -13,15 +13,7 @@ DEFAULT_SAVE_DIRECTORY = "data/output/"
 
 
 class CLI(BaseModel):
-    input_file: str
-
-
-    @model_validator(mode="before")
-    def validation(self):
-        if not os.path.exist(self.input_file):
-            raise ValueError("Input path doesnt exist.")
-        return self
-
+    input_file: str = "data/raw/vllm-0.10.1"
 
     def index(self, max_chunk_size: int) -> None:
         chunker: Indexer
@@ -35,7 +27,7 @@ class CLI(BaseModel):
         sources: list[MinimalSource]
 
         retriever = Retriever.create(bm25_save_fld=CHUNK_INDEX_FD)
-        sources = retriever.score_question(query, max(1, k))
+        sources = retriever.score_question(query, k)
         for s in sources:
             print(f"{s.file_path} [{s.first_character_index}:"
                   f"{s.last_character_index}]")
@@ -50,8 +42,8 @@ class CLI(BaseModel):
         rag_dataset = Dt.load_dataset(dataset_path, RagDataset)
         if save_directory == DEFAULT_SAVE_DIRECTORY:
             save_directory = os.path.join(save_directory,
-                                          "search_result",
-                                          type(rag_dataset.rag_questions
+                                          "search_results",
+                                          type(rag_dataset.rag_questions[0]
                                                ).__name__)
         sources = retriever.score_datasets(rag_dataset, max(1, k))
         Dt.save_datasets(dataset_path, save_directory, sources)
@@ -64,7 +56,8 @@ class CLI(BaseModel):
 
         gen = Generator.create()
         retriever = Retriever.create(bm25_save_fld=CHUNK_INDEX_FD)
-        sources = retriever.score_question(query, max(1, k))
+        sources = retriever.score_question(query, k)
+        # print(sources)
         prompt = gen.format_prompt(query, sources)
         print(gen.answer(prompt))
 
@@ -79,7 +72,8 @@ class CLI(BaseModel):
                                 StudentSearchResults)
         if save_directory == DEFAULT_SAVE_DIRECTORY:
             save_directory = os.path.join(save_directory,
-                                          "search_results_and_answer")
+                                          "search_results_and_answer",
+                                          "AnsweredQuestion")
         answers = gen.answer_dataset(s_res)
         Dt.save_datasets(student_search_results_path, save_directory, answers)
 
@@ -87,7 +81,7 @@ class CLI(BaseModel):
                  dataset_path: str) -> None:
         true_source: RagDataset
         student_source: StudentSearchResults
-        rc: dict[str, Recall]
+        rc: dict[str, float]
 
         true_source = Dt.load_dataset(dataset_path, RagDataset)
         student_source = Dt.load_dataset(student_search_results_path,

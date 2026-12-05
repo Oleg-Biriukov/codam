@@ -3,18 +3,16 @@ from typing import ClassVar
 from glob import glob
 from langchain_text_splitters import Language, RecursiveCharacterTextSplitter
 from tqdm import tqdm
+from typing import Any
 import os
 import bm25s
 import pickle
+import shutil
 
 from src.datasets import MinimalSource
 
 CHUNK_INDEX_FD = os.path.abspath("data/processed/index_chunks") + "/bm25"
 PICKLE_FD = os.path.abspath("data/processed/index_chunks") + '/pickle_obj'
-
-os.makedirs(CHUNK_INDEX_FD, exist_ok=True)
-
-os.makedirs(PICKLE_FD, exist_ok=True)
 
 
 class Chunker(BaseModel):
@@ -25,13 +23,13 @@ class Chunker(BaseModel):
     chunks: ClassVar[list] = []
 
     def chunk(self) -> None:
-        py_splitter: any = RecursiveCharacterTextSplitter.from_language(
+        py_splitter: Any = RecursiveCharacterTextSplitter.from_language(
                     language=Language.PYTHON,
                     chunk_size=self.max_size_chunk,
                     chunk_overlap=150,
                     add_start_index=True
                 )
-        md_splitter: any = RecursiveCharacterTextSplitter(
+        md_splitter: Any = RecursiveCharacterTextSplitter(
                     chunk_size=self.max_size_chunk,
                     chunk_overlap=150,
                     separators=["\n\n", "\n", " ", ""],
@@ -42,12 +40,12 @@ class Chunker(BaseModel):
                       desc="cutting and saving chunk",
                       unit="file"):
             if '.md' in f:
-                Chunker.md_chunker(md_splitter, f)
+                Chunker.md_chunker(md_splitter, f, self.max_size_chunk)
             else:
-                Chunker.py_chunker(py_splitter, f)
+                Chunker.py_chunker(py_splitter, f, self.max_size_chunk)
 
     @staticmethod
-    def py_chunker(splitter: any, py_file: str) -> None:
+    def py_chunker(splitter: Any, py_file: str, ms: int) -> None:
         content: str
         chunk: MinimalSource
 
@@ -60,11 +58,11 @@ class Chunker(BaseModel):
                                   ["start_index"],
                                   text=c.page_content)
             Chunker.chunks.append(chunk)
-            with open(PICKLE_FD + f'/chunk{chunk.id}.pkl', "wb") as file:
+            with open(PICKLE_FD + f'/chunk{chunk.id}_{ms}.pkl', "wb") as file:
                 pickle.dump(chunk, file)
 
     @staticmethod
-    def md_chunker(splitter: any, md_file: str) -> None:
+    def md_chunker(splitter: Any, md_file: str, ms: int) -> None:
         content: str
         chunk: MinimalSource
 
@@ -77,7 +75,7 @@ class Chunker(BaseModel):
                                   ["start_index"],
                                   text=c.page_content)
             Chunker.chunks.append(chunk)
-            with open(PICKLE_FD + f'/chunk{chunk.id}.pkl', "wb") as file:
+            with open(PICKLE_FD + f'/chunk{chunk.id}_{ms}.pkl', "wb") as file:
                 pickle.dump(chunk, file)
 
 
@@ -89,8 +87,15 @@ class Indexer(Chunker):
         if not os.path.exists(abs_path):
             raise FileNotFoundError("Doesnt exist.")
 
-        if max_size_chunk > 2000:
-            raise ValueError("size exceed the limit")
+        if (not (10 < max_size_chunk <= 2000) or
+                not isinstance(max_size_chunk, int)):
+            raise ValueError("max_chunk_size wrong typy, tiny size or \
+exceed the limit")
+
+        shutil.rmtree(CHUNK_INDEX_FD, ignore_errors=True)
+        os.makedirs(CHUNK_INDEX_FD, exist_ok=True)
+        shutil.rmtree(PICKLE_FD, ignore_errors=True)
+        os.makedirs(PICKLE_FD, exist_ok=True)
 
         py_files = sorted(glob(os.path.join(abs_path, "**", "*.py"),
                                recursive=True),
@@ -109,8 +114,8 @@ class Indexer(Chunker):
         chunks: list = [chunk.text for chunk in Chunker.chunks]
 
         def build_bm25_indexes() -> None:
-            tokens: any
-            retriever: any
+            tokens: Any
+            retriever: Any
 
             metadata: list = [c.model_dump() for c in Chunker.chunks]
 

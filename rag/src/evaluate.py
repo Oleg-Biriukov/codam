@@ -35,12 +35,14 @@ class Recall(BaseModel):
     def evaluate(self, student_source: StudentSearchResults,
                  true_source: RagDataset) -> float:
         correct_sources: list = []
-        true_question: AnsweredQuestion
+        true_question: AnsweredQuestion | None
 
         for i, question in enumerate(student_source.search_results):
             true_question = true_source.get_question(question.question_id)
-            if not true_source:
-                raise ValueError("Mismatch with questions.")
+# because of rag_questions field has several accessable type(we are applying
+# only AnsweredQuestion look at datatype.py:54)
+            if not isinstance(true_question, AnsweredQuestion):
+                raise ValueError("Invalid data type.")
             correct_sources.append(set())
             for source in question.retrieved_sources[:self.n]:
                 if Recall.is_matches(source, true_question):
@@ -48,4 +50,4 @@ class Recall(BaseModel):
 
             correct_sources[i] = (len(correct_sources[i]) /
                                   len(true_question.sources))
-        return sum(correct_sources) / len(correct_sources)
+        return float(sum(correct_sources) / len(correct_sources))

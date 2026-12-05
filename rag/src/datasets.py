@@ -8,14 +8,15 @@ class MinimalSource(BaseModel):
     counter: ClassVar[int] = 0
     id: int = Field(default=0)
     file_path: str
-    first_character_index: int = Field(min_length=0)
+    first_character_index: int
     last_character_index: int = Field(default=0)
     text: str = Field(default="")
 
     @model_validator(mode="after")
     def validation_and_filling(self) -> "MinimalSource":
-        if not os.path.exists(self.file_path):
-            raise ValueError('File path of source doesnt exist.')
+        if (not os.path.exists(self.file_path) or
+                self.first_character_index < 0):
+            raise ValueError('Validation Error.')
         self.id = MinimalSource.counter
         MinimalSource.counter += 1
         if self.text == "":
@@ -26,7 +27,7 @@ class MinimalSource(BaseModel):
         return self
 
     @model_serializer(mode="plain")
-    def serializer(self):
+    def serializer(self) -> dict:
         return {
             "file_path": os.path.relpath(self.file_path, os.getcwd()),
             "first_character_index": self.first_character_index,
@@ -55,8 +56,10 @@ class RagDataset(BaseModel):
 
     def get_question(self, id: str) -> AnsweredQuestion | None:
         for question in self.rag_questions:
-            if id == question.question_id:
+            if (id == question.question_id and
+                    isinstance(question, AnsweredQuestion)):
                 return question
+        return None
 
 
 class MinimalSearchResults(BaseModel):
